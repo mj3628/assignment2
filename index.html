@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>relieve streSSU — 스트레스 완화 앱</title>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Nanum+Myeongjo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #131920;
+    --bg3: #1a2530;
+    --surface: #1e2e3d;
+    --surface2: #253444;
+    --border: rgba(100,180,220,0.12);
+    --text: #d8eaf5;
+    --text-muted: #7fa8c0;
+    --accent: #5bc4e8;
+    --accent2: #3a9fca;
+    --accent3: #7eddb0;
+    --warm: #e8c97a;
+    --danger: #e87a7a;
+    --glow: rgba(91,196,232,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Gowun Dodum', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background ambient */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 20%, rgba(91,196,232,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 60% at 80% 80%, rgba(126,221,176,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: white;
+    animation: twinkle var(--d) ease-in-out infinite;
+  }
+  @keyframes twinkle {
+    0%,100% { opacity: var(--min); transform: scale(1); }
+    50% { opacity: var(--max); transform: scale(1.3); }
+  }
+
+  /* Nav */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(13,17,23,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    height: 64px;
+  }
+
+  .nav-logo {
+    font-family: 'Nanum Myeongjo', serif;
+    font-size: 1.2rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    margin-right: auto;
+  }
+  .nav-logo span { color: var(--text-muted); font-size: 0.85em; }
+
+  .nav-tabs {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .nav-tab {
+    padding: 0.5rem 1.2rem;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: 'Gowun Dodum', sans-serif;
+    font-size: 0.9rem;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.25s;
+    position: relative;
+  }
+  .nav-tab:hover { color: var(--text); background: var(--surface); }
+  .nav-tab.active {
+    color: var(--accent);
+    background: rgba(91,196,232,0.1);
+  }
+  .nav-tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 20%; right: 20%;
+    height: 2px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  /* Pages */
+  .page {
+    display: none;
+    min-height: 100vh;
+    padding: 80px 1.5rem 4rem;
+    position: relative;
+    z-index: 1;
+  }
+  .page.active { display: block; }
+
+  .page-center {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .page-title {
+    font-family: 'Nanum Myeongjo', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+    margin-top: 2rem;
+  }
+  .page-subtitle {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    margin-bottom: 2.5rem;
+    line-height: 1.6;
+  }
+
+  /* ========================
+     BREATHING PAGE
+  ======================== */
+  .breathing-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+  }
+
+  .cycle-indicator {
+    display: flex;
+    gap: 0.6rem;
+    margin-bottom: 0.5rem;
+  }
+  .cycle-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    transition: all 0.4s;
+  }
+  .cycle-dot.done { background: var(--accent3); border-color: var(--accent3); }
+  .cycle-dot.current { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+  /* The breathing circle */
+  .breath-ring-wrap {
+    position: relative;
+    width: 260px;
+    height: 260px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .breath-ring-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .ring-bg {
+    fill: none;
+    stroke: var(--surface2);
+    stroke-width: 6;
+  }
+
+  .ring-progress {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-dasharray: 722;
+    stroke-dashoffset: 722;
+    transition: stroke-dashoffset 1s linear, stroke 0.5s;
+    filter: drop-shadow(0 0 6px var(--accent));
+  }
+
+  .breath-inner {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+  }
+
+  .breath-phase {
+    font-family: 'Nanum Myeongjo', serif;
+    font-size: 1.3rem;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+    min-height: 1.6em;
+    transition: all 0.4s;
+  }
+
+  .breath-count {
+    font-size: 3.5rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 20px var(--glow);
+  }
+
+  .breath-unit {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 0.3rem;
+  }
+
+  .breath-instruction {
+    max-width: 320px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.7;
+    min-height: 3em;
+    transition: opacity 0.4s;
+  }
+
+  .breath-controls {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn {
+    padding: 0.7rem 2rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'Gowun Dodum', sans-serif;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+  .btn:hover { background: var(--surface2); border-color: var(--accent); color: var(--accent); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border-color: transparent;
+    color: #0d1117;
+    font-weight: 700;
+  }
+  .btn-primary:hover { filter: brightness(1.1); color: #0d1117; border-color: transparent; }
+
+  .btn-danger {
+    border-color: rgba(232,122,122,0.3);
+    color: var(--danger);
+  }
+  .btn-danger:hover { background: rgba(232,122,122,0.1); border-color: var(--danger); color: var(--danger); }
+
+  .breath-post-cycle {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.2rem;
+    text-align: center;
+    padding: 2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 360px;
+  }
+  .breath-post-cycle.show { display: flex; }
+
+  .post-cycle-title {
+    font-family: 'Nanum Myeongjo', serif;
+    font-size: 1.3rem;
+    color: var(--accent3);
+  }
+  .post-cycle-msg { color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; }
+
+  .complete-banner {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    text-align: center;
+    padding: 2.5rem;
+    background: linear-gradient(135deg, rgba(126,221,176,0.08), rgba(91,196,232,0.08));
+    border: 1px solid rgba(126,221,176,0.2);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 360px;
+  }
+  .complete-banner.show { display: flex; }
+  .complete-title { font-family: 'Nanum Myeongjo', serif; font-size: 1.6rem; color: var(--accent3); }
+  .complete-msg { color: var(--text-muted); font-size: 0.9rem; line-height: 1.7; }
+
+  /* Phase color variants */
+  .phase-inhale .ring-progress { stroke: #5bc4e8; filter: drop-shadow(0 0 6px #5bc4e8); }
+  .phase-hold .ring-progress   { stroke: #e8c97a; filter: drop-shadow(0 0 6px #e8c97a); }
+  .phase-hold .breath-phase    { color: #e8c97a; }
+  .phase-exhale .ring-progress { stroke: #7eddb0; filter: drop-shadow(0 0 6px #7eddb0); }
+  .phase-exhale .breath-phase  { color: #7eddb0; }
+
+  /* ========================
+     MEDITATION PAGE
+  ======================== */
+  .meditation-setup {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .setup-label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 0.6rem;
+  }
+
+  .time-input-row {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+
+  .time-input-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .time-input {
+    width: 72px;
+    padding: 0.55rem 0.75rem;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Gowun Dodum', sans-serif;
+    font-size: 1.1rem;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .time-input:focus { border-color: var(--accent); }
+  .time-unit { color: var(--text-muted); font-size: 0.9rem; }
+
+  .quick-times {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .quick-btn {
+    padding: 0.35rem 0.9rem;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: 'Gowun Dodum', sans-serif;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .quick-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .meditation-timer-display {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 2rem 0;
+  }
+  .meditation-timer-display.show { display: flex; }
+
+  .med-ring-wrap {
+    position: relative;
+    width: 220px;
+    height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .med-ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .med-ring-bg { fill: none; stroke: var(--surface2); stroke-width: 5; }
+  .med-ring-progress {
+    fill: none;
+    stroke: var(--accent3);
+    stroke-width: 5;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 5px var(--accent3));
+    transition: stroke-dashoffset 1s linear;
+  }
+  .med-time-text {
+    font-size: 3rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    color: var(--text);
+    text-shadow: 0 0 20px rgba(126,221,176,0.3);
+  }
+  .med-status {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    text-align: center;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .music-icon {
+    width: 20px; height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    animation: sway 1.5s ease-in-out infinite;
+  }
+  @keyframes sway {
+    0%,100% { transform: rotate(-10deg); }
+    50% { transform: rotate(10deg); }
+  }
+
+  .med-controls {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .med-finish-modal {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.2rem;
+    text-align: center;
+    padding: 2.5rem;
+    background: linear-gradient(135deg, rgba(126,221,176,0.08), rgba(91,196,232,0.08));
+    border: 1px solid rgba(126,221,176,0.25);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 380px;
+    margin: 0 auto;
+  }
+  .med-finish-modal.show { display: flex; }
+  .med-finish-title { font-family: 'Nanum Myeongjo', serif; font-size: 1.5rem; color: var(--accent3); }
+  .med-finish-msg { color: var(--text-muted); font-size: 0.9rem; line-height: 1.7; }
+  .med-finish-btns { display: flex; gap: 0.75rem; }
+
+  /* ========================
+     CAFFEINE PAGE
+  ======================== */
+  .caffeine-hero {
+    background: linear-gradient(135deg, rgba(232,122,122,0.07), rgba(232,201,122,0.07));
+    border: 1px solid rgba(232,122,122,0.15);
+    border-radius: 20px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+  }
+
+  .caffeine-hero-title {
+    font-family: 'Nanum Myeongjo', serif;
+    font-size: 1.2rem;
+    color: var(--warm);
+    margin-bottom: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* Cycle diagram */
+  .cycle-diagram {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin-bottom: 1rem;
+  }
+
+  .cycle-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    position: relative;
+  }
+
+  .cycle-step-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    width: 32px;
+  }
+
+  .cycle-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    z-index: 1;
+  }
+
+  .cycle-line {
+    width: 2px;
+    flex: 1;
+    min-height: 28px;
+    background: linear-gradient(to bottom, rgba(232,122,122,0.3), rgba(232,201,122,0.3));
+    margin: 2px 0;
+  }
+
+  .cycle-step:last-child .cycle-line { display: none; }
+
+  .cycle-content {
+    padding: 0.3rem 0 1rem;
+  }
+
+  .cycle-text {
+    font-size: 0.9rem;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .arrow-down {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    text-align: center;
+    padding: 0.1rem 0 0.6rem;
+    margin-left: 16px;
+  }
+
+  .cycle-warning {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: rgba(232,122,122,0.07);
+    border-left: 3px solid var(--danger);
+    border-radius: 0 8px 8px 0;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    line-height: 1.7;
+  }
+
+  .tips-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .tip-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    display: flex;
+    gap: 1rem;
+    transition: border-color 0.25s, transform 0.25s;
+    cursor: default;
+  }
+  .tip-card:hover { border-color: var(--accent); transform: translateX(4px); }
+
+  .tip-icon {
+    font-size: 1.8rem;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+  .tip-title {
+    font-family: 'Nanum Myeongjo', serif;
+    font-size: 1rem;
+    color: var(--accent);
+    margin-bottom: 0.4rem;
+  }
+  .tip-text {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    line-height: 1.7;
+  }
+  .tip-highlight {
+    display: inline-block;
+    background: rgba(91,196,232,0.12);
+    color: var(--accent);
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.82rem;
+    margin-top: 0.5rem;
+  }
+
+  .caffeine-chart {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .chart-title {
+    font-family: 'Nanum Myeongjo', serif;
+    font-size: 1rem;
+    color: var(--text);
+    margin-bottom: 1.2rem;
+  }
+  .chart-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.8rem;
+  }
+  .chart-label { font-size: 0.8rem; color: var(--text-muted); width: 110px; flex-shrink: 0; text-align: right; }
+  .chart-bar-bg {
+    flex: 1;
+    height: 22px;
+    background: var(--bg3);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .chart-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    padding-left: 8px;
+    font-size: 0.75rem;
+    color: rgba(0,0,0,0.7);
+    font-weight: 700;
+    transition: width 0.8s cubic-bezier(0.34,1.56,0.64,1);
+    width: 0;
+  }
+  .chart-limit-line {
+    position: relative;
+    margin: 0.5rem 0 0.8rem;
+    height: 1px;
+  }
+  .chart-limit-text {
+    text-align: right;
+    font-size: 0.75rem;
+    color: var(--danger);
+    margin-bottom: 0.3rem;
+  }
+
+  /* Utility */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 2rem 0;
+  }
+
+  .section-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--surface2);
+    border: 1px solid var(--accent3);
+    color: var(--accent3);
+    padding: 0.75rem 1.5rem;
+    border-radius: 30px;
+    font-size: 0.9rem;
+    z-index: 200;
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 500px) {
+    .nav-logo { display: none; }
+    .nav-tab { padding: 0.5rem 0.75rem; font-size: 0.82rem; }
+    .page-title { font-size: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Stars -->
+<div class="stars" id="stars"></div>
+
+<!-- Nav -->
+<nav>
+  <div class="nav-logo">relieve streSSU <span>· 스트레스 완화</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('breathing')">🌬️ 호흡</button>
+    <button class="nav-tab" onclick="showPage('meditation')">🧘 명상</button>
+    <button class="nav-tab" onclick="showPage('caffeine')">☕ 카페인</button>
+  </div>
+</nav>
+
+<!-- ======================== BREATHING PAGE ======================== -->
+<div class="page active" id="page-breathing">
+  <div class="page-center">
+    <h1 class="page-title">4-7-8 호흡법</h1>
+    <p class="page-subtitle">긴장된 신경계를 진정시키는 호흡 훈련입니다.<br>4회 사이클을 완료하면 몸과 마음이 이완됩니다.</p>
+
+    <div class="breathing-container">
+
+      <!-- Cycle dots -->
+      <div class="cycle-indicator" id="cycleDots">
+        <div class="cycle-dot" id="dot-0"></div>
+        <div class="cycle-dot" id="dot-1"></div>
+        <div class="cycle-dot" id="dot-2"></div>
+        <div class="cycle-dot" id="dot-3"></div>
+      </div>
+
+      <!-- Main ring -->
+      <div class="breath-ring-wrap" id="breathRingWrap">
+        <svg class="breath-ring-svg" viewBox="0 0 260 260">
+          <circle class="ring-bg" cx="130" cy="130" r="115"/>
+          <circle class="ring-progress" id="ringProgress" cx="130" cy="130" r="115"/>
+        </svg>
+        <div class="breath-inner">
+          <div class="breath-phase" id="breathPhase">준비</div>
+          <div class="breath-count" id="breathCount">—</div>
+          <div class="breath-unit" id="breathUnit">초</div>
+        </div>
+      </div>
+
+      <!-- Instruction -->
+      <div class="breath-instruction" id="breathInstruction">
+        시작 버튼을 누르면 호흡 가이드가 시작됩니다.<br>편안한 자세로 앉아 준비하세요.
+      </div>
+
+      <!-- Controls -->
+      <div class="breath-controls" id="breathControls">
+        <button class="btn btn-primary" id="breathStartBtn" onclick="startBreathing()">시작하기</button>
+      </div>
+
+      <!-- Post-cycle modal -->
+      <div class="breath-post-cycle" id="postCyclePanel">
+        <div class="post-cycle-title" id="postCycleTitle">1사이클 완료 ✓</div>
+        <div class="post-cycle-msg">잠깐 쉬세요.<br>계속 진행하시겠습니까?</div>
+        <div style="display:flex;gap:0.75rem;">
+          <button class="btn btn-primary" onclick="nextCycle()">다음 사이클</button>
+          <button class="btn btn-danger" onclick="stopBreathing()">그만하기</button>
+        </div>
+      </div>
+
+      <!-- Complete banner -->
+      <div class="complete-banner" id="completeBanner">
+        <div class="complete-title">🌿 4회 완료!</div>
+        <div class="complete-msg">훌륭합니다. 4-7-8 호흡을 모두 마쳤습니다.<br>긴장이 풀리고 마음이 차분해지는 것을 느껴보세요.</div>
+        <button class="btn btn-primary" onclick="resetBreathing()">다시 하기</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ======================== MEDITATION PAGE ======================== -->
+<div class="page" id="page-meditation">
+  <div class="page-center">
+    <h1 class="page-title">명상 타이머</h1>
+    <p class="page-subtitle">원하는 시간을 설정하고 힐링 음악과 함께 명상하세요.<br>타이머가 끝나면 음악이 멈추고 알림을 드립니다.</p>
+
+    <!-- Setup -->
+    <div class="meditation-setup" id="medSetup">
+      <div class="setup-label">명상 시간 설정</div>
+      <div class="time-input-row">
+        <div class="time-input-group">
+          <input type="number" class="time-input" id="medMinutes" value="5" min="1" max="60" placeholder="0">
+          <span class="time-unit">분</span>
+        </div>
+        <div class="time-input-group">
+          <input type="number" class="time-input" id="medSeconds" value="0" min="0" max="59" placeholder="0">
+          <span class="time-unit">초</span>
+        </div>
+      </div>
+      <div class="setup-label" style="margin-bottom:0.5rem;">빠른 선택</div>
+      <div class="quick-times">
+        <button class="quick-btn" onclick="setMedTime(1,0)">1분</button>
+        <button class="quick-btn" onclick="setMedTime(3,0)">3분</button>
+        <button class="quick-btn" onclick="setMedTime(5,0)">5분</button>
+        <button class="quick-btn" onclick="setMedTime(10,0)">10분</button>
+        <button class="quick-btn" onclick="setMedTime(15,0)">15분</button>
+        <button class="quick-btn" onclick="setMedTime(20,0)">20분</button>
+      </div>
+    </div>
+
+    <!-- Start button (outside timer display) -->
+    <div style="text-align:center;margin-bottom:1.5rem;" id="medStartWrap">
+      <button class="btn btn-primary" onclick="startMeditation()">명상 시작</button>
+    </div>
+
+    <!-- Timer display -->
+    <div class="meditation-timer-display" id="medTimerDisplay">
+      <div class="med-ring-wrap">
+        <svg class="med-ring-svg" viewBox="0 0 220 220" id="medRingSvg">
+          <circle class="med-ring-bg" cx="110" cy="110" r="100"/>
+          <circle class="med-ring-progress" id="medRingProgress" cx="110" cy="110" r="100"
+            stroke-dasharray="628"
+            stroke-dashoffset="628"/>
+        </svg>
+        <div class="med-time-text" id="medTimeText">00:00</div>
+      </div>
+      <div class="med-status">
+        <span class="music-icon" id="musicIcon">♪</span>
+        <span id="medStatusText">힐링 음악 재생 중...</span>
+      </div>
+      <div class="med-controls">
+        <button class="btn" id="medPauseBtn" onclick="toggleMedPause()">일시정지</button>
+        <button class="btn btn-danger" onclick="stopMeditation()">종료</button>
+      </div>
+    </div>
+
+    <!-- Finish modal -->
+    <div class="med-finish-modal" id="medFinishModal">
+      <div class="med-finish-title">🔔 명상 완료</div>
+      <div class="med-finish-msg">설정한 시간이 모두 지났습니다.<br>명상을 더 하시겠습니까?</div>
+      <div class="med-finish-btns">
+        <button class="btn btn-primary" onclick="continueMeditation()">네, 더 할게요</button>
+        <button class="btn btn-danger" onclick="endMeditation()">아니요, 끝낼게요</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ======================== CAFFEINE PAGE ======================== -->
+<div class="page" id="page-caffeine">
+  <div class="page-center">
+    <h1 class="page-title">카페인과 스트레스</h1>
+    <p class="page-subtitle">알고 보면 악순환 — 카페인이 스트레스를 키우는 방식과<br>건강하게 카페인을 즐기는 팁을 알아보세요.</p>
+
+    <!-- Cycle diagram -->
+    <div class="caffeine-hero">
+      <div class="caffeine-hero-title">⚠️ 카페인과 스트레스의 악순환 고리</div>
+
+      <div class="cycle-diagram">
+        <div class="cycle-step">
+          <div class="cycle-step-left">
+            <div class="cycle-num" style="background:rgba(232,122,122,0.15);color:#e87a7a;">1</div>
+            <div class="cycle-line"></div>
+          </div>
+          <div class="cycle-content"><div class="cycle-text">😣 <strong>스트레스 발생</strong></div></div>
+        </div>
+        <div class="cycle-step">
+          <div class="cycle-step-left">
+            <div class="cycle-num" style="background:rgba(232,153,122,0.15);color:#e8997a;">2</div>
+            <div class="cycle-line"></div>
+          </div>
+          <div class="cycle-content"><div class="cycle-text">😴 <strong>피로 및 집중력 저하</strong></div></div>
+        </div>
+        <div class="cycle-step">
+          <div class="cycle-step-left">
+            <div class="cycle-num" style="background:rgba(232,201,122,0.15);color:#e8c97a;">3</div>
+            <div class="cycle-line"></div>
+          </div>
+          <div class="cycle-content"><div class="cycle-text">☕ <strong>카페인 과다 섭취</strong></div></div>
+        </div>
+        <div class="cycle-step">
+          <div class="cycle-step-left">
+            <div class="cycle-num" style="background:rgba(232,201,122,0.15);color:#e8c97a;">4</div>
+            <div class="cycle-line"></div>
+          </div>
+          <div class="cycle-content"><div class="cycle-text">💓 <strong>코르티솔 분비 및 심박수 증가</strong></div></div>
+        </div>
+        <div class="cycle-step">
+          <div class="cycle-step-left">
+            <div class="cycle-num" style="background:rgba(122,152,232,0.15);color:#7a98e8;">5</div>
+            <div class="cycle-line"></div>
+          </div>
+          <div class="cycle-content"><div class="cycle-text">🌙 <strong>수면 장애</strong></div></div>
+        </div>
+        <div class="cycle-step">
+          <div class="cycle-step-left">
+            <div class="cycle-num" style="background:rgba(232,122,122,0.15);color:#e87a7a;">6</div>
+            <div class="cycle-line" style="display:none;"></div>
+          </div>
+          <div class="cycle-content"><div class="cycle-text">📈 <strong>다음 날 스트레스 지수 상승 → 다시 카페인 섭취</strong></div></div>
+        </div>
+      </div>
+
+      <div class="cycle-warning">
+        이 고리에 빠지면 커피를 마시지 않았을 때 두통이나 집중력 저하 같은 <strong>금단 증상</strong>이 나타나고, 이것이 다시 스트레스가 되는 악순환이 반복됩니다.
+      </div>
+    </div>
+
+    <!-- Tips -->
+    <div class="section-label">건강하게 카페인을 즐기는 팁</div>
+
+    <div class="tips-section">
+
+      <div class="tip-card">
+        <div class="tip-icon">📏</div>
+        <div class="tip-body">
+          <div class="tip-title">하루 권장량 지키기</div>
+          <div class="tip-text">
+            성인 기준 하루 카페인 권장 최대 섭취량은 <strong>400mg</strong>입니다. 이는 일반 프랜차이즈 아메리카노 기준으로 약 2~3잔 분량입니다. 이 기준을 초과하면 심박수 증가, 불안, 수면 방해 등이 나타날 수 있습니다.
+          </div>
+          <span class="tip-highlight">성인 기준 400mg / 일</span>
+        </div>
+      </div>
+
+      <div class="tip-card">
+        <div class="tip-icon">🌅</div>
+        <div class="tip-body">
+          <div class="tip-title">오후 2시 이후에는 디카페인</div>
+          <div class="tip-text">
+            카페인의 <strong>반감기(체내에서 양이 절반으로 줄어드는 시간)는 보통 5~6시간</strong>입니다. 오후 2시에 마신 커피는 밤 8시에도 절반이 남아 있을 수 있습니다. 밤 수면을 방해하지 않으려면 오후 늦은 시간부터는 피하는 것이 좋습니다.
+          </div>
+          <span class="tip-highlight">반감기 5~6시간</span>
+        </div>
+      </div>
+
+      <div class="tip-card">
+        <div class="tip-icon">🍵</div>
+        <div class="tip-body">
+          <div class="tip-title">대체 음료 찾기</div>
+          <div class="tip-text">
+            스트레스를 받을 때 커피 대신 <strong>따뜻한 녹차나 캐모마일 티</strong>를 마셔보세요. 녹차에 들어있는 <strong>L-테아닌</strong> 성분은 카페인의 각성 작용을 완화하고 뇌를 안정시키는 데 도움을 줍니다. 캐모마일은 카페인이 없어 취침 전에도 적합합니다.
+          </div>
+          <span class="tip-highlight">L-테아닌 · 캐모마일</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bar chart -->
+    <div class="caffeine-chart" id="caffeineChart">
+      <div class="chart-title">☕ 음료별 카페인 함량 비교 (1잔 기준)</div>
+
+      <div class="chart-limit-text">권장 최대치: 400mg/일</div>
+
+      <div class="chart-bar-row">
+        <div class="chart-label">에스프레소 1샷</div>
+        <div class="chart-bar-bg">
+          <div class="chart-bar-fill" data-width="16" style="background: linear-gradient(90deg,#e87a7a,#e8997a);">63mg</div>
+        </div>
+      </div>
+      <div class="chart-bar-row">
+        <div class="chart-label">아메리카노</div>
+        <div class="chart-bar-bg">
+          <div class="chart-bar-fill" data-width="38" style="background: linear-gradient(90deg,#e89a7a,#e8c97a);">150mg</div>
+        </div>
+      </div>
+      <div class="chart-bar-row">
+        <div class="chart-label">에너지 드링크</div>
+        <div class="chart-bar-bg">
+          <div class="chart-bar-fill" data-width="50" style="background: linear-gradient(90deg,#e8c97a,#e8de7a);">200mg</div>
+        </div>
+      </div>
+      <div class="chart-bar-row">
+        <div class="chart-label">녹차</div>
+        <div class="chart-bar-bg">
+          <div class="chart-bar-fill" data-width="9" style="background: linear-gradient(90deg,#7eddb0,#5bc4e8);">35mg</div>
+        </div>
+      </div>
+      <div class="chart-bar-row">
+        <div class="chart-label">캐모마일</div>
+        <div class="chart-bar-bg">
+          <div class="chart-bar-fill" data-width="0.5" style="background: linear-gradient(90deg,#7eddb0,#5bc4e8); min-width:40px;">0mg</div>
+        </div>
+      </div>
+      <div class="chart-bar-row">
+        <div class="chart-label">디카페인 커피</div>
+        <div class="chart-bar-bg">
+          <div class="chart-bar-fill" data-width="1" style="background: linear-gradient(90deg,#7eddb0,#5bc4e8); min-width:40px;">~5mg</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ======================== STARS ========================
+(function() {
+  const wrap = document.getElementById('stars');
+  for (let i = 0; i < 60; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2 + 0.5;
+    s.style.cssText = `
+      width:${size}px; height:${size}px;
+      top:${Math.random()*100}%;
+      left:${Math.random()*100}%;
+      --min:${(Math.random()*0.3).toFixed(2)};
+      --max:${(Math.random()*0.6+0.2).toFixed(2)};
+      --d:${(Math.random()*4+2).toFixed(1)}s;
+      animation-delay:${(Math.random()*5).toFixed(1)}s;
+    `;
+    wrap.appendChild(s);
+  }
+})();
+
+// ======================== PAGE NAV ========================
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+
+  if (name === 'caffeine') animateBars();
+}
+
+// ======================== TOAST ========================
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ======================== BREATHING ========================
+const PHASES = [
+  { name: '들이마시기', duration: 4, instruction: '코로 깊게 천천히\n숨을 들이마세요.', color: 'inhale' },
+  { name: '멈추기',    duration: 7, instruction: '숨을 멈추세요.\n긴장이 서서히 풀립니다.', color: 'hold' },
+  { name: '내쉬기',   duration: 8, instruction: '입으로 "후—" 소리를 내며\n천천히 내뱉으세요.', color: 'exhale' },
+];
+
+const TOTAL_CYCLES = 4;
+const CIRCUMFERENCE = 2 * Math.PI * 115; // ≈ 722.6
+
+let breathPhaseIdx = 0;
+let breathCycle = 0;
+let breathTimer = null;
+let breathSecondsLeft = 0;
+let breathRunning = false;
+
+function updateCycleDots(cycle, phase) {
+  for (let i = 0; i < TOTAL_CYCLES; i++) {
+    const dot = document.getElementById('dot-' + i);
+    dot.className = 'cycle-dot';
+    if (i < cycle) dot.classList.add('done');
+    else if (i === cycle) dot.classList.add('current');
+  }
+}
+
+function setRingProgress(fraction, phaseColor) {
+  const ring = document.getElementById('ringProgress');
+  const offset = CIRCUMFERENCE * (1 - fraction);
+  ring.style.strokeDashoffset = offset;
+  const wrap = document.getElementById('breathRingWrap');
+  wrap.className = 'breath-ring-wrap phase-' + phaseColor;
+}
+
+function runPhase(phaseIdx) {
+  if (phaseIdx >= PHASES.length) {
+    // Cycle complete
+    breathCycle++;
+    breathPhaseIdx = 0;
+
+    updateCycleDots(breathCycle, 0);
+
+    if (breathCycle >= TOTAL_CYCLES) {
+      // All done
+      showBreathComplete();
+      return;
+    }
+    // Show post-cycle panel
+    showPostCyclePanel(breathCycle);
+    return;
+  }
+
+  const phase = PHASES[phaseIdx];
+  breathPhaseIdx = phaseIdx;
+  breathSecondsLeft = phase.duration;
+
+  document.getElementById('breathPhase').textContent = phase.name;
+  document.getElementById('breathInstruction').textContent = phase.instruction;
+
+  updateCycleDots(breathCycle, phaseIdx);
+
+  const tick = () => {
+    if (!breathRunning) return;
+    const fraction = breathSecondsLeft / phase.duration;
+    setRingProgress(fraction, phase.color);
+    document.getElementById('breathCount').textContent = breathSecondsLeft;
+
+    if (breathSecondsLeft <= 0) {
+      runPhase(phaseIdx + 1);
+      return;
+    }
+    breathSecondsLeft--;
+    breathTimer = setTimeout(tick, 1000);
+  };
+  tick();
+}
+
+function startBreathing() {
+  breathCycle = 0;
+  breathPhaseIdx = 0;
+  breathRunning = true;
+
+  document.getElementById('breathStartBtn').style.display = 'none';
+  document.getElementById('postCyclePanel').classList.remove('show');
+  document.getElementById('completeBanner').classList.remove('show');
+
+  runPhase(0);
+}
+
+function nextCycle() {
+  document.getElementById('postCyclePanel').classList.remove('show');
+  breathRunning = true;
+  runPhase(0);
+}
+
+function stopBreathing() {
+  breathRunning = false;
+  clearTimeout(breathTimer);
+  document.getElementById('postCyclePanel').classList.remove('show');
+  resetBreathing();
+  showToast('호흡을 마쳤습니다 🌿');
+}
+
+function showPostCyclePanel(cycle) {
+  breathRunning = false;
+  const panel = document.getElementById('postCyclePanel');
+  document.getElementById('postCycleTitle').textContent = `${cycle}사이클 완료 ✓`;
+  panel.classList.add('show');
+  setRingProgress(0, 'inhale');
+  document.getElementById('breathCount').textContent = '—';
+  document.getElementById('breathPhase').textContent = '완료';
+  document.getElementById('breathInstruction').textContent = '잠시 숨을 고르세요.\n계속하시겠습니까?';
+}
+
+function showBreathComplete() {
+  breathRunning = false;
+  for (let i = 0; i < TOTAL_CYCLES; i++) {
+    document.getElementById('dot-' + i).className = 'cycle-dot done';
+  }
+  setRingProgress(1, 'exhale');
+  document.getElementById('breathCount').textContent = '✓';
+  document.getElementById('breathPhase').textContent = '완료!';
+  document.getElementById('breathInstruction').textContent = '';
+  document.getElementById('completeBanner').classList.add('show');
+}
+
+function resetBreathing() {
+  breathRunning = false;
+  clearTimeout(breathTimer);
+  breathCycle = 0; breathPhaseIdx = 0;
+  setRingProgress(0, 'inhale');
+  document.getElementById('breathCount').textContent = '—';
+  document.getElementById('breathPhase').textContent = '준비';
+  document.getElementById('breathInstruction').textContent = '시작 버튼을 누르면 호흡 가이드가 시작됩니다.\n편안한 자세로 앉아 준비하세요.';
+  document.getElementById('breathStartBtn').style.display = '';
+  document.getElementById('postCyclePanel').classList.remove('show');
+  document.getElementById('completeBanner').classList.remove('show');
+  updateCycleDots(-1, 0);
+}
+
+// ======================== MEDITATION ========================
+const MED_CIRC = 2 * Math.PI * 100; // ≈ 628
+
+let medTotalSec = 0;
+let medRemaining = 0;
+let medTimer = null;
+let medPaused = false;
+let medRunning = false;
+let audioCtx = null;
+let musicNodes = [];
+let musicGain = null;
+
+function setMedTime(min, sec) {
+  document.getElementById('medMinutes').value = min;
+  document.getElementById('medSeconds').value = sec;
+}
+
+function formatTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+function updateMedRing(remaining, total) {
+  const fraction = total > 0 ? remaining / total : 0;
+  const offset = MED_CIRC * (1 - fraction);
+  document.getElementById('medRingProgress').style.strokeDashoffset = offset;
+}
+
+// Generative healing music using Web Audio
+function startHealingMusic() {
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    musicGain = audioCtx.createGain();
+    musicGain.gain.setValueAtTime(0, audioCtx.currentTime);
+    musicGain.gain.linearRampToValueAtTime(0.18, audioCtx.currentTime + 3);
+    musicGain.connect(audioCtx.destination);
+
+    // Soft pad notes — pentatonic scale
+    const notes = [220, 261.63, 293.66, 349.23, 392, 440, 523.25];
+    const playNote = (freq, startTime, dur) => {
+      const osc = audioCtx.createOscillator();
+      const env = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      env.gain.setValueAtTime(0, startTime);
+      env.gain.linearRampToValueAtTime(0.3, startTime + 0.8);
+      env.gain.linearRampToValueAtTime(0, startTime + dur);
+      osc.connect(env);
+      env.connect(musicGain);
+      osc.start(startTime);
+      osc.stop(startTime + dur + 0.1);
+    };
+
+    // Low drone
+    const droneOsc = audioCtx.createOscillator();
+    const droneGain = audioCtx.createGain();
+    droneOsc.type = 'sine';
+    droneOsc.frequency.value = 110;
+    droneGain.gain.value = 0.08;
+    droneOsc.connect(droneGain);
+    droneGain.connect(musicGain);
+    droneOsc.start();
+    musicNodes.push(droneOsc);
+
+    // Schedule gentle notes
+    let t = audioCtx.currentTime + 2;
+    const schedule = () => {
+      if (!audioCtx || audioCtx.state === 'closed') return;
+      for (let i = 0; i < 3; i++) {
+        const freq = notes[Math.floor(Math.random() * notes.length)];
+        const dur = 4 + Math.random() * 4;
+        playNote(freq, t, dur);
+        t += 2.5 + Math.random() * 2;
+      }
+      // Also high harmonics
+      const hfreq = notes[Math.floor(Math.random() * notes.length)] * 2;
+      playNote(hfreq, t - 3, 5);
+      setTimeout(schedule, 8000);
+    };
+    schedule();
+  } catch(e) {
+    console.log('Audio not available', e);
+  }
+}
+
+function stopHealingMusic(fade) {
+  if (!audioCtx) return;
+  if (musicGain && fade) {
+    musicGain.gain.setValueAtTime(musicGain.gain.value, audioCtx.currentTime);
+    musicGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 2);
+    setTimeout(() => {
+      musicNodes.forEach(n => { try { n.stop(); } catch(e){} });
+      musicNodes = [];
+      audioCtx.close();
+      audioCtx = null;
+    }, 2500);
+  } else {
+    musicNodes.forEach(n => { try { n.stop(); } catch(e){} });
+    musicNodes = [];
+    if (audioCtx) { audioCtx.close(); audioCtx = null; }
+  }
+}
+
+function startMeditation() {
+  const min = parseInt(document.getElementById('medMinutes').value) || 0;
+  const sec = parseInt(document.getElementById('medSeconds').value) || 0;
+  const total = min * 60 + sec;
+  if (total < 1) { showToast('최소 1초 이상 설정해주세요.'); return; }
+
+  medTotalSec = total;
+  medRemaining = total;
+  medRunning = true;
+  medPaused = false;
+
+  document.getElementById('medSetup').style.display = 'none';
+  document.getElementById('medStartWrap').style.display = 'none';
+  document.getElementById('medTimerDisplay').classList.add('show');
+  document.getElementById('medFinishModal').classList.remove('show');
+  document.getElementById('medPauseBtn').textContent = '일시정지';
+
+  document.getElementById('medRingProgress').style.strokeDasharray = MED_CIRC;
+  document.getElementById('medRingProgress').style.strokeDashoffset = 0;
+
+  updateMedDisplay();
+  startHealingMusic();
+
+  const tick = () => {
+    if (!medRunning) return;
+    if (medPaused) { medTimer = setTimeout(tick, 500); return; }
+
+    updateMedRing(medRemaining, medTotalSec);
+    document.getElementById('medTimeText').textContent = formatTime(medRemaining);
+
+    if (medRemaining <= 0) {
+      medTimerDone();
+      return;
+    }
+    medRemaining--;
+    medTimer = setTimeout(tick, 1000);
+  };
+  tick();
+}
+
+function updateMedDisplay() {
+  document.getElementById('medTimeText').textContent = formatTime(medRemaining);
+  updateMedRing(medRemaining, medTotalSec);
+}
+
+function medTimerDone() {
+  medRunning = false;
+  clearTimeout(medTimer);
+  stopHealingMusic(true);
+  document.getElementById('musicIcon').style.animation = 'none';
+  document.getElementById('medStatusText').textContent = '명상 완료!';
+  setTimeout(() => {
+    document.getElementById('medTimerDisplay').classList.remove('show');
+    document.getElementById('medFinishModal').classList.add('show');
+  }, 2500);
+}
+
+function toggleMedPause() {
+  medPaused = !medPaused;
+  document.getElementById('medPauseBtn').textContent = medPaused ? '재개' : '일시정지';
+  document.getElementById('medStatusText').textContent = medPaused ? '일시정지됨' : '힐링 음악 재생 중...';
+  document.getElementById('musicIcon').style.animation = medPaused ? 'none' : '';
+  if (audioCtx && musicGain) {
+    if (medPaused) {
+      musicGain.gain.setValueAtTime(musicGain.gain.value, audioCtx.currentTime);
+      musicGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.5);
+    } else {
+      musicGain.gain.setValueAtTime(musicGain.gain.value, audioCtx.currentTime);
+      musicGain.gain.linearRampToValueAtTime(0.18, audioCtx.currentTime + 0.5);
+    }
+  }
+}
+
+function stopMeditation() {
+  medRunning = false;
+  clearTimeout(medTimer);
+  stopHealingMusic(false);
+  resetMeditation();
+  showToast('명상을 종료했습니다.');
+}
+
+function continueMeditation() {
+  document.getElementById('medFinishModal').classList.remove('show');
+  const min = parseInt(document.getElementById('medMinutes').value) || 5;
+  const sec = parseInt(document.getElementById('medSeconds').value) || 0;
+  medTotalSec = min * 60 + sec;
+  medRemaining = medTotalSec;
+  medRunning = true;
+  medPaused = false;
+  document.getElementById('medTimerDisplay').classList.add('show');
+  document.getElementById('medStatusText').textContent = '힐링 음악 재생 중...';
+  document.getElementById('musicIcon').style.animation = '';
+  document.getElementById('medPauseBtn').textContent = '일시정지';
+  startHealingMusic();
+  updateMedDisplay();
+  const tick = () => {
+    if (!medRunning) return;
+    if (medPaused) { medTimer = setTimeout(tick, 500); return; }
+    updateMedRing(medRemaining, medTotalSec);
+    document.getElementById('medTimeText').textContent = formatTime(medRemaining);
+    if (medRemaining <= 0) { medTimerDone(); return; }
+    medRemaining--;
+    medTimer = setTimeout(tick, 1000);
+  };
+  tick();
+}
+
+function endMeditation() {
+  document.getElementById('medFinishModal').classList.remove('show');
+  resetMeditation();
+  showToast('명상을 마쳤습니다. 수고하셨습니다 🌿');
+}
+
+function resetMeditation() {
+  medRunning = false; medPaused = false;
+  clearTimeout(medTimer);
+  document.getElementById('medTimerDisplay').classList.remove('show');
+  document.getElementById('medFinishModal').classList.remove('show');
+  document.getElementById('medSetup').style.display = '';
+  document.getElementById('medStartWrap').style.display = '';
+  document.getElementById('medTimeText').textContent = '00:00';
+  document.getElementById('medStatusText').textContent = '힐링 음악 재생 중...';
+  document.getElementById('musicIcon').style.animation = '';
+  updateMedRing(0, 1);
+}
+
+// ======================== CAFFEINE CHART ========================
+let barsAnimated = false;
+function animateBars() {
+  if (barsAnimated) return;
+  barsAnimated = true;
+  document.querySelectorAll('.chart-bar-fill').forEach(bar => {
+    const w = bar.dataset.width;
+    setTimeout(() => { bar.style.width = w + '%'; }, 200);
+  });
+}
+
+// Init
+resetBreathing();
+</script>
+</body>
+</html>
